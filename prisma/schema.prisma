@@ -1,0 +1,492 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  ADVOKAT
+  STAFF
+  KEUANGAN
+  CLIENT
+}
+
+enum Urgency {
+  NORMAL
+  MENDESAK
+}
+
+enum DocStatus {
+  ADA
+  BELUM
+  TELAAH
+}
+
+enum Channel {
+  WHATSAPP
+  MEET
+  TATAP_MUKA
+}
+
+enum ConsultStatus {
+  BARU
+  TERJADWAL
+  SELESAI
+  BATAL
+  TIDAK_HADIR
+}
+
+enum ApptStatus {
+  AKTIF
+  DIBATALKAN
+  SELESAI
+}
+
+enum Entity {
+  PAHAM
+  MIZANI
+  AMP
+}
+
+enum CaseType {
+  BERBAYAR
+  PRO_BONO
+}
+
+enum CaseStatus {
+  AKTIF
+  SELESAI
+  DITUTUP
+}
+
+enum TimelineStatus {
+  RENCANA
+  BERJALAN
+  SELESAI
+}
+
+enum ProposalStatus {
+  DRAFT
+  TERKIRIM
+  DISETUJUI
+  DITOLAK
+}
+
+enum InvoiceStatus {
+  TERKIRIM
+  SEBAGIAN
+  LUNAS
+  BATAL
+}
+
+enum InstallmentKind {
+  LUNAS
+  DP
+  PELUNASAN
+  TERMIN
+  SUCCESS_FEE
+}
+
+enum PaymentStatus {
+  MENUNGGU
+  TERVERIFIKASI
+  DITOLAK
+}
+
+enum ExpenseKind {
+  OPERASIONAL
+  BIAYA_PERKARA
+  FEE_ADVOKAT
+}
+
+// ---------- Auth.js ----------
+
+model User {
+  id                String    @id @default(cuid())
+  name              String?
+  email             String?   @unique
+  emailVerified     DateTime?
+  image             String?
+  role              Role      @default(CLIENT)
+  active            Boolean   @default(true)
+  phone             String?
+  city              String?
+  telegramChatId    String?
+  telegramLinkToken String?   @unique
+  createdAt         DateTime  @default(now())
+
+  accounts Account[]
+  sessions Session[]
+
+  areas                LawyerArea[]
+  consultations        Consultation[] @relation("ConsultClient")
+  assignedConsults     Consultation[] @relation("ConsultLawyer")
+  appointments         Appointment[]
+  dutyRosters          DutyRoster[]
+  clientCases          Case[]         @relation("CaseClient")
+  leadCases            Case[]         @relation("CaseLead")
+  caseMemberships      CaseMember[]
+  documents            Document[]
+  timelineEntries      TimelineEntry[]
+  verifiedPayments     Payment[]      @relation("PaymentVerifier")
+  submittedPayments    Payment[]      @relation("PaymentSubmitter")
+  expenses             Expense[]      @relation("ExpenseLawyer")
+  createdExpenses      Expense[]      @relation("ExpenseCreator")
+  notifications        NotificationLog[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// ---------- Intake & penjadwalan ----------
+
+model PracticeArea {
+  id        Int    @id
+  slug      String @unique
+  name      String
+  sortOrder Int
+
+  lawyers       LawyerArea[]
+  consultations Consultation[]
+  cases         Case[]
+}
+
+model LawyerArea {
+  userId String
+  areaId Int
+
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  area PracticeArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@id([userId, areaId])
+}
+
+model Consultation {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  clientId     String
+  areaId       Int
+  urgency      Urgency
+  docStatus    DocStatus
+  summary      String        @db.Text
+  channel      Channel
+  contactName  String
+  contactPhone String
+  contactCity  String
+  assignedToId String?
+  status       ConsultStatus @default(BARU)
+  flagged      Boolean       @default(false)
+  flagReason   String?
+  internalNote String?       @db.Text
+  createdAt    DateTime      @default(now())
+
+  client      User            @relation("ConsultClient", fields: [clientId], references: [id])
+  area        PracticeArea    @relation(fields: [areaId], references: [id])
+  assignedTo  User?           @relation("ConsultLawyer", fields: [assignedToId], references: [id])
+  appointment Appointment?
+  logs        ScheduleLog[]
+  case        Case?
+
+  @@index([status])
+  @@index([assignedToId])
+}
+
+model Appointment {
+  id                    String     @id @default(cuid())
+  consultationId        String     @unique
+  lawyerId              String
+  startAt               DateTime
+  endAt                 DateTime
+  durationMin           Int        @default(30)
+  meetLink              String?
+  gcalEventId           String?
+  autoRescheduleCount   Int        @default(0)
+  clientRescheduleCount Int        @default(0)
+  reminderAttemptedAt   DateTime?
+  reminderLawyerSentAt  DateTime?
+  reminderClientSentAt  DateTime?
+  reminderSentAt        DateTime?
+  status                ApptStatus @default(AKTIF)
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  lawyer       User         @relation(fields: [lawyerId], references: [id])
+
+  @@index([lawyerId, startAt])
+  @@index([status, startAt])
+}
+
+model ScheduleLog {
+  id             String   @id @default(cuid())
+  consultationId String
+  action         String
+  detail         String   @db.Text
+  byUserId       String?
+  createdAt      DateTime @default(now())
+
+  consultation Consultation @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+}
+
+model Holiday {
+  date DateTime @id @db.Date
+  name String
+}
+
+model DutyRoster {
+  id        String   @id @default(cuid())
+  userId    String
+  weekStart DateTime @db.Date
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([weekStart])
+}
+
+// ---------- Perkara ----------
+
+model Case {
+  id             String     @id @default(cuid())
+  code           String     @unique
+  consultationId String?    @unique
+  clientId       String
+  areaId         Int
+  leadLawyerId   String
+  entity         Entity
+  type           CaseType
+  title          String
+  description    String?    @db.Text
+  status         CaseStatus @default(AKTIF)
+  createdAt      DateTime   @default(now())
+
+  consultation Consultation?  @relation(fields: [consultationId], references: [id])
+  client       User           @relation("CaseClient", fields: [clientId], references: [id])
+  area         PracticeArea   @relation(fields: [areaId], references: [id])
+  leadLawyer   User           @relation("CaseLead", fields: [leadLawyerId], references: [id])
+  members      CaseMember[]
+  documents    Document[]
+  timeline     TimelineEntry[]
+  proposals    Proposal[]
+  invoices     Invoice[]
+  expenses     Expense[]
+}
+
+model CaseMember {
+  caseId String
+  userId String
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([caseId, userId])
+}
+
+model Document {
+  id               String   @id @default(cuid())
+  caseId           String?
+  uploadedById     String
+  category         String
+  filename         String
+  storedName       String   @unique
+  mimeType         String
+  size             Int
+  sharedWithClient Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  case     Case?     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  uploader User      @relation(fields: [uploadedById], references: [id])
+  payment  Payment?
+}
+
+model TimelineEntry {
+  id              String         @id @default(cuid())
+  caseId          String
+  date            DateTime       @db.Date
+  title           String
+  note            String?        @db.Text
+  status          TimelineStatus @default(RENCANA)
+  visibleToClient Boolean        @default(false)
+  createdById     String
+  archivedAt      DateTime?
+  createdAt       DateTime       @default(now())
+
+  case      Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy User @relation(fields: [createdById], references: [id])
+}
+
+// ---------- Proposal & tagihan ----------
+
+model Proposal {
+  id          String         @id @default(cuid())
+  caseId      String
+  scope       String         @db.Text
+  total       BigInt
+  status      ProposalStatus @default(DRAFT)
+  respondedAt DateTime?
+  createdAt   DateTime       @default(now())
+
+  case  Case               @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  items ProposalItem[]
+  invoice Invoice?
+}
+
+model ProposalItem {
+  id         String          @id @default(cuid())
+  proposalId String
+  kind       InstallmentKind
+  label      String
+  amount     BigInt
+  dueDate    DateTime?       @db.Date
+  sortOrder  Int
+
+  proposal Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+}
+
+model Invoice {
+  id         String        @id @default(cuid())
+  number     String        @unique
+  caseId     String
+  proposalId String?       @unique
+  total      BigInt
+  status     InvoiceStatus @default(TERKIRIM)
+  createdAt  DateTime      @default(now())
+
+  case         Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  proposal     Proposal?     @relation(fields: [proposalId], references: [id])
+  installments Installment[]
+}
+
+model Installment {
+  id        String          @id @default(cuid())
+  invoiceId String
+  kind      InstallmentKind
+  label     String
+  amount    BigInt
+  dueDate   DateTime?       @db.Date
+  sortOrder Int
+
+  invoice  Invoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  payments Payment[]
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  installmentId   String
+  amount          BigInt
+  paidAt          DateTime      @db.Date
+  bank            String?
+  proofDocumentId String?       @unique
+  ocrText         String?       @db.Text
+  ocrAmount       BigInt?
+  ocrDate         DateTime?     @db.Date
+  ocrBank         String?
+  status          PaymentStatus @default(MENUNGGU)
+  submittedById   String
+  verifiedById    String?
+  verifiedAt      DateTime?
+  rejectReason    String?
+  createdAt       DateTime      @default(now())
+
+  installment Installment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+  proof       Document?   @relation(fields: [proofDocumentId], references: [id])
+  submittedBy User        @relation("PaymentSubmitter", fields: [submittedById], references: [id])
+  verifiedBy  User?       @relation("PaymentVerifier", fields: [verifiedById], references: [id])
+}
+
+// ---------- Keuangan ----------
+
+model Expense {
+  id          String      @id @default(cuid())
+  kind        ExpenseKind
+  entity      Entity
+  caseId      String?
+  lawyerId    String?
+  amount      BigInt
+  date        DateTime    @db.Date
+  note        String
+  createdById String
+  archivedAt  DateTime?
+  createdAt   DateTime    @default(now())
+
+  case      Case? @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  lawyer    User? @relation("ExpenseLawyer", fields: [lawyerId], references: [id])
+  createdBy User  @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  @@index([date])
+}
+
+// ---------- Lain-lain ----------
+
+model NotificationLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  event     String
+  message   String   @db.Text
+  ok        Boolean
+  error     String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Setting {
+  key   String @id
+  value String @db.Text
+}
+
+// Append-only: database menolak UPDATE/DELETE, termasuk oleh akun aplikasi.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  actorName String
+  actorRole String
+  entity    String
+  entityId  String
+  caseId    String?
+  action    String
+  before    Json?
+  after     Json?
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, id])
+  @@index([entity, entityId])
+  @@index([caseId])
+}

@@ -1,0 +1,60 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_OPTIONS=--max-old-space-size=4096 next dev --turbopack",
+    "build": "next build",
+    "start": "next start --hostname 0.0.0.0",
+    "lint": "eslint . --max-warnings=0",
+    "test": "node --test tests/*.test.mjs",
+    "backup": "node scripts/backup.mjs",
+    "restore:check": "node scripts/restore-check.mjs",
+    "seed": "node --env-file=.env prisma/seed.mjs",
+    "telegram:poll": "node --env-file=.env scripts/telegram-poll.mjs",
+    "db:dev": "prisma dev -n mizani -d",
+    "seed:prod": "NODE_ENV=production node prisma/seed.mjs",
+    "db:deploy": "prisma migrate deploy && npm run seed:prod",
+    "check:production": "node scripts/check-production-env.mjs",
+    "format": "prettier --write src scripts tests \"*.mjs\" \"*.json\"",
+    "format:check": "prettier --check src scripts tests \"*.mjs\" \"*.json\"",
+    "check": "npm run format:check && npm run lint && npm test"
+  },
+  "dependencies": {
+    "@auth/prisma-adapter": "^2.11.3",
+    "@prisma/client": "^6.19.3",
+    "lucide-react": "^0.469.0",
+    "next": "15.5.28",
+    "next-auth": "^5.0.0-beta.32",
+    "node-cron": "^4.6.0",
+    "prisma": "^6.19.3",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "tesseract.js": "^5.1.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
+    "eslint": "^9",
+    "eslint-config-next": "15.5.28",
+    "prettier": "3.9.10",
+    "tailwindcss": "^4"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.31"
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "^8.0.0"
+    }
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "unrs-resolver@1.12.2": true,
+    "tesseract.js": false
+  }
+}

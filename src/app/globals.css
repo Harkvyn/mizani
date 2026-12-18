@@ -1,0 +1,307 @@
+@import "tailwindcss";
+
+/*
+  Tema terang: latar abu-abu sangat muda, kartu putih bersudut bulat,
+  aksen hijau tua untuk aksi utama & menu aktif. Status memakai chip
+  bergaris tepi. Merah bata hanya untuk mendesak / error.
+*/
+:root {
+  --paper: #f3f5f4;
+  --surface: #ffffff;
+  --ink: #18231f;
+  --muted: #66716c;
+  --line: #e6eae8;
+  --line-strong: #d3d9d6;
+  --accent: #24473b;
+  --accent-hover: #1b382e;
+  --accent-soft: #e8f0ec;
+  --urgent: #b4321f;
+  --urgent-soft: #fdecea;
+  --warn: #b25e09;
+  --warn-soft: #fff4e5;
+  --ok: #1f7a4d;
+  --ok-soft: #e9f6ef;
+  --on-ink: #ffffff;
+  /* grafik: pasangan diverging tervalidasi (dataviz validator, surface #fff) */
+  --chart-pos: #22875f;
+  --chart-neg: #c2410c;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-urgent: var(--urgent);
+  --color-urgent-soft: var(--urgent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-on-ink: var(--on-ink);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-jakarta);
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-on-ink hover:bg-accent-hover;
+}
+@utility btn-accent {
+  @apply btn bg-accent text-on-ink hover:bg-accent-hover;
+}
+@utility btn-ghost {
+  @apply btn border border-line-strong bg-surface text-ink hover:bg-paper;
+}
+@utility btn-danger {
+  @apply btn border border-urgent/40 bg-surface text-urgent hover:bg-urgent-soft;
+}
+@utility btn-sm {
+  @apply px-3 py-1.5 text-xs;
+}
+@utility input {
+  @apply w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/15 focus:outline-none;
+}
+@utility label {
+  @apply mb-1.5 block text-sm font-medium text-ink;
+}
+@utility hint {
+  @apply mt-1 text-xs text-muted;
+}
+@utility panel {
+  @apply rounded-2xl border border-line bg-surface;
+}
+@utility chip {
+  @apply inline-flex w-fit items-center justify-self-start rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+}
+
+@layer components {
+  .data-table {
+    width: 100%;
+    text-align: left;
+    font-size: 0.875rem;
+  }
+  .data-table th {
+    border-bottom: 1px solid var(--line);
+    padding: 0.75rem 1.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .data-table td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.875rem 1.25rem;
+    vertical-align: top;
+  }
+  .data-table tr:last-child td {
+    border-bottom: 0;
+  }
+}
+
+/*
+  Kontrol bawaan browser mengikuti tema.
+  Ditulis di luar @layer supaya menang atas utilitas Tailwind (mis. px-3 pada .input).
+*/
+:root {
+  accent-color: var(--accent);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+select {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2366716c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* Dropdown yang bisa di-styling penuh (Chrome/Edge 135+). Browser lain memakai daftar bawaan di atas. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select::picker-icon {
+    display: none;
+  }
+  ::picker(select) {
+    margin-top: 6px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgb(24 35 31 / 0.12);
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+  option {
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  option::checkmark {
+    display: none;
+  }
+  option:hover,
+  option:focus-visible {
+    background: var(--accent-soft);
+    outline: none;
+  }
+  option:checked {
+    background: var(--accent);
+    color: var(--on-ink);
+    font-weight: 500;
+  }
+}
+
+/* ---------- Motion halaman depan ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+/* Foto hero mundur pelan sekali saat halaman dibuka */
+.hero-zoom {
+  animation: hero-zoom 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Masuk sekali saat halaman dimuat; delay diatur lewat style --d */
+.motion-rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+/* Hasil simulator berganti: konten baru naik sedikit */
+.motion-swap {
+  animation: swap-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* Penanda sedang memuat, hanya selama permintaan berjalan */
+.skeleton {
+  background: linear-gradient(90deg, var(--line) 25%, var(--paper) 50%, var(--line) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+  border-radius: 6px;
+}
+
+/* Muncul saat discroll (diaktifkan oleh komponen Reveal) */
+[data-reveal="hidden"] {
+  opacity: 0;
+  transform: translateY(18px);
+}
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--d, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-rise,
+  .motion-swap,
+  .hero-zoom {
+    animation: none;
+  }
+  .skeleton {
+    animation: none;
+  }
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Cetak (A4) ---------- */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

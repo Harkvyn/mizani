@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.next-*/
+out/
+build/
+coverage/
+storage/
+ocr-data/
+package-lock.json
+.env*
